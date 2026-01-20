@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Add Employee - Face Recognition Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #output {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        .form-container {
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-container label {
+            display: block;
+            margin: 10px 0 5px;
+        }
+        .form-container input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .nav-button {
+            margin: 10px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>User Add Employee</h1>
+    <div class="nav-button">
+        <button onclick="window.location.href='index.html'">Back to Home</button>
+    </div>
+    <div class="form-container">
+        <h3>User Add Employee</h3>
+        <label for="client_id">Client ID:</label>
+        <input type="text" id="client_id" value="2" required>
+        <label for="company_id">Company ID:</label>
+        <input type="text" id="company_id" value="1" required>
+        <label for="device_id">Device ID:</label>
+        <input type="text" id="device_id" value="1" required>
+        <label for="employee_id">Employee ID:</label>
+        <input type="text" id="employee_id" required>
+        <label for="employee_name">Employee Name:</label>
+        <input type="text" id="employee_name" required>
+        <label for="image_url">Image URL or Path:</label>
+        <input type="text" id="image_url" required>
+        <button onclick="userAddEmployee()">Submit Employee</button>
+    </div>
+    <div id="output"></div>
+    <script>
+        async function userAddEmployee() {
+            const client_id = document.getElementById('client_id').value;
+            const company_id = document.getElementById('company_id').value;
+            const device_id = document.getElementById('device_id').value;
+            const employee_id = document.getElementById('employee_id').value;
+            const employee_name = document.getElementById('employee_name').value;
+            const image_url = document.getElementById('image_url').value;
+
+            if (!client_id || !company_id || !device_id || !employee_id || !employee_name || !image_url) {
+                document.getElementById('output').innerHTML = `<p>Error: All fields are required for adding an employee.</p>`;
+                return;
+            }
+
+            const data = [{
+                client_id: client_id,
+                company_id: company_id,
+                device_id: device_id,
+                employee_id: employee_id,
+                employee_name: employee_name,
+                image_url: image_url
+            }];
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/user-add-employee', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                let html = '<h3>User Add Employee Result</h3>';
+                html += `<p>Message: ${result.message}</p>`;
+                html += `<p>Inserted: ${result.inserted}</p>`;
+                if (result.failed && result.failed.length > 0) {
+                    html += '<h4>Failed Records:</h4>';
+                    html += '<table><tr><th>Client ID</th><th>Company ID</th><th>Employee ID</th><th>Reason</th></tr>';
+                    result.failed.forEach(fail => {
+                        html += `<tr><td>${fail.client_id}</td><td>${fail.company_id}</td><td>${fail.employee_id}</td><td>${fail.reason}</td></tr>`;
+                    });
+                    html += '</table>';
+                } else {
+                    html += '<p>No failures.</p>';
+                }
+                document.getElementById('output').innerHTML = html;
+            } catch (error) {
+                document.getElementById('output').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

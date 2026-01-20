@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Recognition - Face Recognition Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #output {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .form-container {
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+        .form-container label {
+            display: block;
+            margin: 10px 0 5px;
+        }
+        .form-container input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .form-container video {
+            width: 100%;
+            max-width: 375px;
+            height: auto;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .form-container canvas {
+            display: none;
+        }
+        .nav-button {
+            margin: 10px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Random Recognition (Running 24/7)</h1>
+    <div class="nav-button">
+        <button onclick="window.location.href='index.html'">Back to Home</button>
+    </div>
+    <button onclick="toggleRandomRecognitionForm()">Start Random Recognition</button>
+    <div class="form-container" id="randomRecognitionForm">
+        <h3>Random Recognition</h3>
+        <label for="random_client_id">Client ID:</label>
+        <input type="text" id="random_client_id" value="2" required>
+        <label for="random_company_id">Company ID:</label>
+        <input type="text" id="random_company_id" value="1" required>
+        <label for="random_device_id">Device ID:</label>
+        <input type="text" id="random_device_id" value="1" required>
+        <label>Webcam Feed:</label>
+        <video id="webcam_random" autoplay playsinline></video>
+        <canvas id="canvas_random" width="375" height="500"></canvas>
+        <button id="startRandomRecognition" onclick="startRandomRecognition()">Start</button>
+        <button id="endRandomRecognition" onclick="stopRandomRecognition()">End</button>
+    </div>
+    <div id="output"></div>
+    <script>
+        let randomStream = null;
+        let randomInterval = null;
+
+        async function toggleRandomRecognitionForm() {
+            const form = document.getElementById('randomRecognitionForm');
+            const webcam = document.getElementById('webcam_random');
+            const startButton = document.getElementById('startRandomRecognition');
+            const endButton = document.getElementById('endRandomRecognition');
+
+            if (!form || !webcam || !startButton || !endButton) {
+                document.getElementById('output').innerHTML = `<p>Error: Required elements for Random Recognition are missing.</p>`;
+                return;
+            }
+
+            if (form.style.display === 'none' || form.style.display === '') {
+                form.style.display = 'block';
+                webcam.style.display = 'block';
+                startButton.style.display = 'inline-block';
+                endButton.style.display = 'inline-block';
+                webcam.srcObject = null;
+
+                if (!window.isSecureContext) {
+                    document.getElementById('output').innerHTML = `<p>Error: Webcam access requires a secure context (HTTPS or localhost).</p>`;
+                    form.style.display = 'none';
+                    return;
+                }
+
+                try {
+                    console.log("Attempting to access webcam for random recognition...");
+                    randomStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    console.log("Random recognition webcam stream started successfully.");
+                    webcam.srcObject = randomStream;
+                    webcam.play();
+                } catch (error) {
+                    console.error("Error accessing webcam:", error);
+                    let errorMessage = 'Error accessing webcam: ';
+                    if (error.name === 'NotAllowedError') {
+                        errorMessage += 'Permission denied. Please allow webcam access in your browser settings.';
+                    } else if (error.name === 'NotFoundError') {
+                        errorMessage += 'No webcam found. Please ensure a webcam is connected and not in use by another application.';
+                    } else if (error.name === 'OverconstrainedError') {
+                        errorMessage += 'Webcam constraints not supported. Try using a different device or resolution.';
+                    } else {
+                        errorMessage += error.message;
+                    }
+                    document.getElementById('output').innerHTML = `<p>${errorMessage}</p>`;
+                    form.style.display = 'none';
+                }
+            } else {
+                stopRandomRecognition();
+            }
+        }
+
+        async function startRandomRecognition() {
+            const client_id = document.getElementById('random_client_id').value;
+            const company_id = document.getElementById('random_company_id').value;
+            const device_id = document.getElementById('random_device_id').value;
+            const webcam = document.getElementById('webcam_random');
+            const canvas = document.getElementById('canvas_random');
+            const context = canvas.getContext('2d');
+
+            if (!client_id || !company_id || !device_id || !webcam || !canvas || !context) {
+                document.getElementById('output').innerHTML = `<p>Error: All fields and required elements are needed for Random Recognition.</p>`;
+                return;
+            }
+
+            document.getElementById('output').innerHTML = `<p>Starting random recognition...</p>`;
+
+            randomInterval = setInterval(async () => {
+                context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+                const base64Image = canvas.toDataURL('image/jpeg');
+
+                const data = {
+                    client_id: client_id,
+                    company_id: company_id,
+                    device_id: device_id,
+                    image: base64Image
+                };
+
+                try {
+                    const response = await fetch('http://127.0.0.1:5000/web_random', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    const result = await response.json();
+
+                    let html = '<h3>Random Recognition Result</h3>';
+                    if (result.error) {
+                        html += `<p>Error: ${result.error}</p>`;
+                    } else {
+                        html += `<p>Label: ${result.label}</p>`;
+                        html += result.employee_id ? `<p>Employee ID: ${result.employee_id}</p>` : '<p>Employee ID: None</p>';
+                        html += result.similarity != null ? `<p>Similarity: ${result.similarity.toFixed(2)}</p>` : '<p>Similarity: None</p>';
+                    }
+                    document.getElementById('output').innerHTML = html;
+                } catch (error) {
+                    document.getElementById('output').innerHTML = `<p>Error: ${error.message}</p>`;
+                }
+            }, 1000);
+        }
+
+        function stopRandomRecognition() {
+            const form = document.getElementById('randomRecognitionForm');
+            const webcam = document.getElementById('webcam_random');
+            const startButton = document.getElementById('startRandomRecognition');
+            const endButton = document.getElementById('endRandomRecognition');
+
+            if (!form || !webcam || !startButton || !endButton) {
+                document.getElementById('output').innerHTML = `<p>Error: Required elements for stopping Random Recognition are missing.</p>`;
+                return;
+            }
+
+            form.style.display = 'none';
+            if (randomStream) {
+                console.log("Stopping random recognition webcam stream...");
+                randomStream.getTracks().forEach(track => {
+                    track.stop();
+                    console.log("Track stopped:", track);
+                });
+                randomStream = null;
+            }
+            webcam.srcObject = null;
+            webcam.pause();
+            startButton.style.display = 'inline-block';
+            endButton.style.display = 'inline-block';
+
+            if (randomInterval) {
+                clearInterval(randomInterval);
+                randomInterval = null;
+            }
+            document.getElementById('output').innerHTML = `<p>Random recognition stopped.</p>`;
+        }
+    </script>
+</body>
+</html>
